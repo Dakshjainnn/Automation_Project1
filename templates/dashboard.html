@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Opportunities Dashboard</title>
+</head>
+<body class="bg-gray-100">
+
+<div class="flex min-h-screen">
+
+  <!-- Sidebar -->
+  <div class="w-64 bg-white shadow-md p-6">
+    <h2 class="text-2xl font-bold mb-6">ReplyDaddy Clone</h2>
+    <ul class="space-y-3">
+      <li><a href="/dashboard" class="block text-gray-700 hover:text-blue-500">Dashboard</a></li>
+      <li><a href="/persona" class="block text-gray-700 hover:text-blue-500">Persona</a></li>
+      <li><a href="/brand" class="block text-gray-700 hover:text-blue-500">Brand</a></li>
+      <li><a href="/discovery" class="block text-gray-700 hover:text-blue-500">Discovery</a></li>
+      <li><a href="/prompts" class="block text-gray-700 hover:text-blue-500">Prompts</a></li>
+      <li><a href="/mock_opps" class="block text-gray-700 hover:text-blue-500">Add Leads</a></li>
+      <li><a href="/discover" class="block text-gray-700 hover:text-blue-500">Fetch Posts</a></li>
+    </ul>
+  </div>
+
+  <!-- Main -->
+  <div class="flex-1 p-6">
+
+    <!-- Tabs -->
+    <div class="flex flex-wrap gap-3 mb-6">
+      <button onclick="showTab('new')" class="px-4 py-2 bg-blue-500 text-white rounded">New Leads</button>
+      <button onclick="showTab('viewed')" class="px-4 py-2 bg-gray-300 rounded">Already Viewed</button>
+      <button onclick="showTab('replied')" class="px-4 py-2 bg-gray-300 rounded">Replied</button>
+      <button onclick="showTab('ignored')" class="px-4 py-2 bg-gray-300 rounded">Ignored</button>
+    </div>
+
+    <!-- NEW LEADS -->
+    <div id="new">
+      {% for o in new %}
+      <div class="bg-white p-4 rounded-xl shadow mb-4 flex gap-6">
+
+        <!-- Score Ring -->
+        <div class="w-20 h-20 rounded-full flex items-center justify-center"
+             style="background: conic-gradient(#4f46e5 {{o.ai_score}}%, #e5e7eb 0%);">
+          <div class="bg-white w-14 h-14 rounded-full flex items-center justify-center text-sm font-bold">
+            {{o.ai_score}}%
+          </div>
+        </div>
+
+        <!-- Content -->
+        <div class="flex-1">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="font-bold">{{o.title}}</h3>
+              <p class="text-sm text-gray-500">
+                r/{{o.subreddit}} • {{o.author}} • {{o.created_utc}}
+              </p>
+            </div>
+
+            <!-- Open on Reddit -->
+            <a href="{{o.permalink}}" target="_blank"
+               class="px-3 py-1 bg-gray-200 rounded text-sm hover:bg-gray-300">
+              Open on Reddit
+            </a>
+          </div>
+
+          <p class="mt-2">{{o.content}}</p>
+
+          <!-- Breakdown Bars -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+            <!-- Relevance -->
+            <div>
+              <div class="flex justify-between text-xs text-gray-600">
+                <span>Relevance</span><span>{{o.relevance}}%</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded h-2">
+                <div class="bg-indigo-500 h-2 rounded" style="width: {{o.relevance}}%"></div>
+              </div>
+            </div>
+
+            <!-- Intent -->
+            <div>
+              <div class="flex justify-between text-xs text-gray-600">
+                <span>Intent</span><span>{{o.intent}}%</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded h-2">
+                <div class="bg-indigo-500 h-2 rounded" style="width: {{o.intent}}%"></div>
+              </div>
+            </div>
+
+            <!-- Urgency -->
+            <div>
+              <div class="flex justify-between text-xs text-gray-600">
+                <span>Urgency</span><span>{{o.urgency}}%</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded h-2">
+                <div class="bg-indigo-500 h-2 rounded" style="width: {{o.urgency}}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reply (Editable + Save) -->
+          <form method="POST" action="/update_reply/{{o.id}}" class="mt-4">
+            <textarea id="reply-{{o.id}}" name="ai_reply"
+                      class="w-full border rounded p-2" rows="4">{{o.ai_reply}}</textarea>
+
+            <p class="text-xs mt-1 text-gray-400">Persona Used: {{o.persona_used}}</p>
+
+            <div class="flex flex-wrap gap-3 mt-3">
+              <!-- Copy -->
+              <button type="button"
+                      onclick="copyReply('{{o.id}}')"
+                      class="px-3 py-1 bg-blue-500 text-white rounded">
+                Copy Reply
+              </button>
+
+              <!-- Save -->
+              <button class="px-3 py-1 bg-indigo-500 text-white rounded">
+                Save Reply
+              </button>
+
+              <!-- Status Actions -->
+              <a href="/mark/{{o.id}}/viewed" class="px-3 py-1 bg-yellow-400 rounded">
+                Mark Viewed
+              </a>
+              <a href="/mark/{{o.id}}/replied" class="px-3 py-1 bg-green-400 rounded">
+                Mark Replied
+              </a>
+              <a href="/mark/{{o.id}}/ignored" class="px-3 py-1 bg-red-300 rounded">
+                Ignore
+              </a>
+            </div>
+          </form>
+
+        </div>
+
+      </div>
+      {% endfor %}
+
+      {% if new|length == 0 %}
+        <p class="text-gray-600">No new leads yet. Use “Add Leads” or “Fetch Posts”.</p>
+      {% endif %}
+    </div>
+
+    <!-- VIEWED -->
+    <div id="viewed" class="hidden">
+      {% for o in viewed %}
+      <div class="bg-white p-4 rounded-xl shadow mb-4">
+        <div class="flex justify-between">
+          <div>
+            <h3 class="font-bold">{{o.title}}</h3>
+            <p class="text-sm text-gray-500">r/{{o.subreddit}} • {{o.author}} • {{o.created_utc}}</p>
+          </div>
+          <a href="{{o.permalink}}" target="_blank" class="px-3 py-1 bg-gray-200 rounded text-sm">Open</a>
+        </div>
+        <p class="mt-2">{{o.content}}</p>
+        <p class="text-xs mt-2 text-gray-500">Persona Used: {{o.persona_used}}</p>
+        <div class="flex gap-3 mt-3">
+          <a href="/mark/{{o.id}}/new" class="px-3 py-1 bg-gray-200 rounded">Move back to New</a>
+          <a href="/mark/{{o.id}}/replied" class="px-3 py-1 bg-green-400 rounded">Mark Replied</a>
+          <a href="/mark/{{o.id}}/ignored" class="px-3 py-1 bg-red-300 rounded">Ignore</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- REPLIED -->
+    <div id="replied" class="hidden">
+      {% for o in replied %}
+      <div class="bg-white p-4 rounded-xl shadow mb-4">
+        <div class="flex justify-between">
+          <div>
+            <h3 class="font-bold">{{o.title}}</h3>
+            <p class="text-sm text-gray-500">r/{{o.subreddit}} • {{o.author}} • {{o.created_utc}}</p>
+          </div>
+          <a href="{{o.permalink}}" target="_blank" class="px-3 py-1 bg-gray-200 rounded text-sm">Open</a>
+        </div>
+        <p class="mt-2">{{o.content}}</p>
+        <div class="mt-3 bg-gray-50 border rounded p-3 text-sm whitespace-pre-wrap">{{o.ai_reply}}</div>
+        <p class="text-xs mt-2 text-gray-500">Persona Used: {{o.persona_used}}</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- IGNORED -->
+    <div id="ignored" class="hidden">
+      {% for o in ignored %}
+      <div class="bg-white p-4 rounded-xl shadow mb-4">
+        <h3 class="font-bold">{{o.title}}</h3>
+        <p class="text-sm text-gray-500">r/{{o.subreddit}} • {{o.author}} • {{o.created_utc}}</p>
+        <p class="mt-2">{{o.content}}</p>
+        <div class="flex gap-3 mt-3">
+          <a href="/mark/{{o.id}}/new" class="px-3 py-1 bg-gray-200 rounded">Restore to New</a>
+          <a href="{{o.permalink}}" target="_blank" class="px-3 py-1 bg-gray-200 rounded">Open</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>
+
+<script>
+function showTab(tab) {
+  ['new','viewed','replied','ignored'].forEach(t => {
+    document.getElementById(t).classList.add('hidden');
+  });
+  document.getElementById(tab).classList.remove('hidden');
+}
+
+function copyReply(id) {
+  const el = document.getElementById('reply-' + id);
+  const text = el.value;
+  navigator.clipboard.writeText(text).then(() => {
+    alert("Reply copied!");
+  });
+}
+</script>
+
+</body>
+</html>

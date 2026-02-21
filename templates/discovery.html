@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Discovery Setup</title>
+</head>
+<body class="bg-gray-100">
+
+<div class="flex min-h-screen">
+
+  <!-- Sidebar -->
+  <div class="w-64 bg-white shadow-md p-6">
+    <h2 class="text-2xl font-bold mb-6">ReplyDaddy Clone</h2>
+    <ul class="space-y-3">
+      <li><a href="/dashboard" class="block text-gray-700 hover:text-blue-500">Dashboard</a></li>
+      <li><a href="/persona" class="block text-gray-700 hover:text-blue-500">Persona</a></li>
+      <li><a href="/brand" class="block text-gray-700 hover:text-blue-500">Brand</a></li>
+      <li><a href="/discovery" class="block text-blue-600 font-semibold">Discovery</a></li>
+      <li><a href="/prompts" class="block text-gray-700 hover:text-blue-500">Prompts</a></li>
+      <li><a href="/post-generator" class="block text-gray-700 hover:text-blue-500">Post Generator</a></li>
+    </ul>
+  </div>
+
+  <!-- Main -->
+  <div class="flex-1 p-6">
+
+    <h1 class="text-2xl font-bold mb-4">Discovery Engine</h1>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white p-4 rounded-xl shadow">
+        <p class="text-sm text-gray-500">Active Subreddits</p>
+        <p class="text-2xl font-bold">{{ summary['subs'] }}</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow">
+        <p class="text-sm text-gray-500">Active Keywords</p>
+        <p class="text-2xl font-bold">{{ summary['keys'] }}</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow">
+        <p class="text-sm text-gray-500">High Priority</p>
+        <p class="text-2xl font-bold">{{ summary['high'] }}</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow">
+        <p class="text-sm text-gray-500">Discovery Rate</p>
+        <p class="text-2xl font-bold">{{ summary['rate'] }}</p>
+      </div>
+    </div>
+
+    <!-- Config Form -->
+    <div class="bg-white p-6 rounded-xl shadow mb-6">
+      <h2 class="font-semibold mb-4">Configure Monitoring Targets</h2>
+
+      <form method="POST" action="/discovery" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Subreddits (comma separated)</label>
+          <input name="subs"
+                 value="{{ data.subreddits if data else '' }}"
+                 placeholder="startups, SaaS, marketing"
+                 class="border p-2 rounded w-full">
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Keywords / phrases</label>
+          <input name="keys"
+                 value="{{ data.keywords if data else '' }}"
+                 placeholder="automation, lead gen"
+                 class="border p-2 rounded w-full">
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Competitors</label>
+          <input name="comp"
+                 value="{{ data.competitors if data else '' }}"
+                 placeholder="competitor1, competitor2"
+                 class="border p-2 rounded w-full">
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Priority</label>
+          <select name="priority" class="border p-2 rounded w-full">
+            <option value="Low" {% if data and data.priority=='Low' %}selected{% endif %}>Low</option>
+            <option value="Medium" {% if data and data.priority=='Medium' %}selected{% endif %}>Medium</option>
+            <option value="High" {% if data and data.priority=='High' %}selected{% endif %}>High</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Scope</label>
+          <select name="scope" class="border p-2 rounded w-full">
+            <option value="Global" {% if data and data.scope=='Global' %}selected{% endif %}>Global</option>
+            <option value="Subreddit" {% if data and data.scope=='Subreddit' %}selected{% endif %}>Subreddit-specific</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="inline-flex items-center gap-2 text-sm">
+            <input type="checkbox" name="active" {% if data and data.active %}checked{% endif %}>
+            Activate Discovery
+          </label>
+        </div>
+
+        <!-- ✅ SAVE BUTTON -->
+        <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded md:col-span-2">
+          Save Configuration
+        </button>
+
+      </form>
+    </div>
+
+    <!-- Extra Actions -->
+    <div class="flex gap-4">
+      <a href="/activate-discovery" class="px-4 py-2 bg-green-500 text-white rounded">
+        Activate Discovery
+      </a>
+      <a href="/mock_opps" class="px-4 py-2 bg-indigo-500 text-white rounded">
+        Simulate Leads
+      </a>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Post Generator</title>
+</head>
+<body class="bg-gray-100">
+
+<div class="flex min-h-screen">
+
+  <!-- Sidebar -->
+  <div class="w-64 bg-white shadow-md p-6">
+    <h2 class="text-2xl font-bold mb-6">ReplyDaddy Clone</h2>
+    <ul class="space-y-3">
+      <li><a href="/dashboard">Dashboard</a></li>
+      <li><a href="/persona">Persona</a></li>
+      <li><a href="/brand">Brand</a></li>
+      <li><a href="/discovery">Discovery</a></li>
+      <li><a href="/prompts">Prompts</a></li>
+      <li><a href="/post-generator" class="text-blue-600 font-semibold">Post Generator</a></li>
+    </ul>
+  </div>
+
+  <div class="flex-1 p-6">
+
+    <h1 class="text-2xl font-bold mb-4">Post Generator</h1>
+
+    <!-- Generate -->
+    <div class="bg-white p-4 rounded shadow mb-6">
+      <form method="POST" action="/generate-post" class="flex gap-4 items-center">
+
+        <select name="subreddit" class="border p-2 rounded" required>
+          <option value="">Select Subreddit</option>
+          {% for s in subreddits %}
+          <option value="{{s}}">{{s}}</option>
+          {% endfor %}
+        </select>
+
+        <button class="bg-blue-500 text-white px-4 py-2 rounded">
+          Generate Draft
+        </button>
+
+      </form>
+    </div>
+
+    <!-- Drafts -->
+    {% for d in drafts %}
+    <div class="bg-white p-4 rounded shadow mb-4">
+      <form method="POST" action="/update-post/{{d.id}}">
+        <p class="text-sm text-gray-500 mb-2">r/{{d.subreddit}}</p>
+
+        <input name="title"
+               value="{{d.title}}"
+               class="w-full border p-2 rounded mb-2">
+
+        <textarea name="content"
+                  class="w-full border p-2 rounded mb-2"
+                  rows="6">{{d.content}}</textarea>
+
+        <button class="bg-indigo-500 text-white px-4 py-2 rounded">
+          Save Changes
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+
+  </div>
+
+</div>
+
+</body>
+</html>

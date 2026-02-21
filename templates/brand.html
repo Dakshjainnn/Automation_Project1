@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Brand Analysis</title>
+</head>
+<body class="bg-gray-100">
+
+<div class="flex min-h-screen">
+
+  <!-- Sidebar -->
+  <div class="w-64 bg-white shadow-md p-6">
+    <h2 class="text-2xl font-bold mb-6">ReplyDaddy Clone</h2>
+    <ul class="space-y-3">
+      <li><a href="/dashboard" class="block text-gray-700 hover:text-blue-500">Dashboard</a></li>
+      <li><a href="/persona" class="block text-gray-700 hover:text-blue-500">Persona</a></li>
+      <li><a href="/brand" class="block text-blue-600 font-semibold">Brand</a></li>
+      <li><a href="/discovery" class="block text-gray-700 hover:text-blue-500">Discovery</a></li>
+      <li><a href="/prompts" class="block text-gray-700 hover:text-blue-500">Prompts</a></li>
+    </ul>
+  </div>
+
+  <!-- Main -->
+  <div class="flex-1 p-6">
+
+    <div class="flex items-center justify-between mb-6">
+      <h1 class="text-2xl font-bold">Brand Analysis</h1>
+      {% if data and data.last_analyzed %}
+      <span class="text-xs bg-gray-200 px-3 py-1 rounded-full">
+        Last analyzed: {{ data.last_analyzed }}
+      </span>
+      {% endif %}
+    </div>
+
+    <!-- Form Card -->
+    <div class="bg-white p-6 rounded-xl shadow mb-6">
+      <h2 class="font-semibold mb-4">Enter Brand Details</h2>
+
+      <form method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Website URL</label>
+          <input name="website" placeholder="https://example.com"
+                 value="{{ data.website if data else '' }}"
+                 class="border p-2 rounded w-full">
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Brand Name</label>
+          <input name="name" placeholder="e.g., Acme"
+                 value="{{ data.name if data else '' }}"
+                 class="border p-2 rounded w-full" required>
+        </div>
+
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Industry</label>
+          <input name="industry" placeholder="e.g., SaaS, D2C, FinTech"
+                 value="{{ data.industry if data else '' }}"
+                 class="border p-2 rounded w-full" required>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Target Audience</label>
+          <input name="audience" placeholder="Who is this for?"
+                 value="{{ data.audience if data else '' }}"
+                 class="border p-2 rounded w-full">
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Key Features</label>
+          <textarea name="features" rows="3"
+                    placeholder="List key features (comma separated or paragraphs)"
+                    class="border p-2 rounded w-full">{{ data.features if data else '' }}</textarea>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Pain Points</label>
+          <textarea name="pain" rows="3"
+                    placeholder="What problems does the brand solve?"
+                    class="border p-2 rounded w-full">{{ data.pain_points if data else '' }}</textarea>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm text-gray-600 mb-1">Brand Description</label>
+          <textarea name="desc" rows="4"
+                    placeholder="Short description of the brand"
+                    class="border p-2 rounded w-full">{{ data.description if data else '' }}</textarea>
+        </div>
+
+        <button class="bg-blue-500 text-white px-4 py-2 rounded md:col-span-2">
+          Save Brand Analysis
+        </button>
+      </form>
+    </div>
+
+    <!-- Preview Card -->
+    <div class="bg-white p-6 rounded-xl shadow">
+      <h2 class="font-semibold mb-4">Current Stored Brand Snapshot</h2>
+
+      {% if data %}
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="bg-gray-50 p-3 rounded">
+          <p class="text-gray-500">Brand</p>
+          <p class="font-semibold">{{ data.name }}</p>
+        </div>
+        <div class="bg-gray-50 p-3 rounded">
+          <p class="text-gray-500">Industry</p>
+          <p class="font-semibold">{{ data.industry }}</p>
+        </div>
+        <div class="bg-gray-50 p-3 rounded md:col-span-2">
+          <p class="text-gray-500">Website</p>
+          <p class="font-semibold">{{ data.website }}</p>
+        </div>
+        <div class="bg-gray-50 p-3 rounded md:col-span-2">
+          <p class="text-gray-500">Audience</p>
+          <p class="font-semibold">{{ data.audience }}</p>
+        </div>
+        <div class="bg-gray-50 p-3 rounded md:col-span-2">
+          <p class="text-gray-500">Features</p>
+          <p class="font-semibold whitespace-pre-wrap">{{ data.features }}</p>
+        </div>
+        <div class="bg-gray-50 p-3 rounded md:col-span-2">
+          <p class="text-gray-500">Pain Points</p>
+          <p class="font-semibold whitespace-pre-wrap">{{ data.pain_points }}</p>
+        </div>
+        <div class="bg-gray-50 p-3 rounded md:col-span-2">
+          <p class="text-gray-500">Description</p>
+          <p class="font-semibold whitespace-pre-wrap">{{ data.description }}</p>
+        </div>
+      </div>
+      {% else %}
+      <p class="text-gray-600">No brand saved yet. Fill the form above and click “Save Brand Analysis”.</p>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
