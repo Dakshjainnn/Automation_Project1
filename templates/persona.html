@@ -25,12 +25,19 @@
   <!-- Main -->
   <div class="flex-1 p-6">
 
-    <h1 class="text-2xl font-bold mb-4">Persona Profiles</h1>
+    <div class="flex items-start justify-between gap-4 mb-4">
+      <div>
+        <h1 class="text-2xl font-bold">Persona Profiles</h1>
+        <p class="text-sm text-gray-600 mt-1">
+          Switching persona regenerates replies for <b>New Leads</b> using your active reply prompt.
+        </p>
+      </div>
+    </div>
 
     <!-- Create Persona -->
     <div class="bg-white p-4 rounded-xl shadow mb-6">
       <h2 class="font-semibold mb-3">Create New Persona</h2>
-      <form method="POST" class="grid grid-cols-2 gap-4">
+      <form method="POST" action="/persona" class="grid grid-cols-2 gap-4">
         <input name="name" placeholder="Name" class="border p-2 rounded" required>
         <input name="tone" placeholder="Communication Style" class="border p-2 rounded" required>
         <input name="exp" placeholder="Expertise" class="border p-2 rounded" required>
@@ -43,14 +50,20 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       {% for p in data %}
       <div class="bg-white p-4 rounded-xl shadow border {% if active == p.id %}border-blue-500{% endif %}">
-        <h3 class="text-lg font-bold">{{p.name}}</h3>
-        <p class="text-sm text-gray-500">{{p.tone}}</p>
-        <p class="text-sm mt-1"><b>Expertise:</b> {{p.expertise}}</p>
-        <p class="text-sm mt-2 bg-gray-100 p-2 rounded">{{p.writing}}</p>
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold">{{p.name}}</h3>
+          {% if active == p.id %}
+            <span class="text-xs px-2 py-1 rounded bg-green-100 text-green-700">Active</span>
+          {% endif %}
+        </div>
 
-        <form method="POST" class="mt-3">
+        <p class="text-sm text-gray-500 mt-1">{{p.tone}}</p>
+        <p class="text-sm mt-2"><b>Expertise:</b> {{p.expertise}}</p>
+        <p class="text-sm mt-3 bg-gray-100 p-2 rounded whitespace-pre-wrap">{{p.writing}}</p>
+
+        <form method="POST" action="/persona" class="mt-3">
           <input type="hidden" name="select" value="{{p.id}}">
-          <button class="px-3 py-1 rounded {% if active == p.id %}bg-green-500 text-white{% else %}bg-gray-300{% endif %}">
+          <button class="px-3 py-1 rounded {% if active == p.id %}bg-green-500 text-white{% else %}bg-gray-300 hover:bg-gray-400{% endif %}">
             {% if active == p.id %}Active{% else %}Activate{% endif %}
           </button>
         </form>

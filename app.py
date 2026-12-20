@@ -3,10 +3,58 @@ from models import db, Brand, Persona, Opportunity, DiscoveryConfig, Prompt, Act
 from services.discovery_engine import simulate_discovery
 from seed import seed_personas
 from reddit_mock import fetch_posts
-from ai_mock import generate_reply
+from services.gemini_service import gemini_score_and_reply
 from models import PostDraft
 
+def get_active_persona_obj():
+    active = ActivePersona.query.first()
+    return Persona.query.get(active.persona_id) if active else Persona.query.first()
+
+def get_active_prompt(prompt_type: str):
+    # prompt_type: "analysis" or "reply"
+    return Prompt.query.filter_by(type=prompt_type, active=True).first()
+
+def brand_to_text(b):
+    if not b:
+        return "No brand configured."
+    return f"""Brand: {b.name}
+Industry: {b.industry}
+Audience: {b.audience}
+Features: {b.features}
+Pain points: {b.pain_points}
+Description: {b.description}
+"""
+
+def persona_to_text(p):
+    if not p:
+        return "No persona configured."
+    return f"""Persona: {p.name}
+Tone: {p.tone}
+Expertise: {p.expertise}
+Writing sample: {p.writing}
+"""
+
 app = Flask(__name__)
+@app.route("/gemini-models")
+def gemini_models():
+    import os
+    from google import genai
+
+    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not key:
+        return {"error": "GEMINI_API_KEY not set"}, 400
+
+    client = genai.Client(api_key=key)
+
+    out = []
+    for m in client.models.list():
+        # keep it simple: just show name + supported methods if available
+        out.append({
+            "name": getattr(m, "name", None),
+            "supported_generation_methods": getattr(m, "supported_generation_methods", None),
+        })
+
+    return {"count": len(out), "models": out}
 app.config['SQLALCHEMY_DATABASE_URI']='sqlite:///data.db'
 db.init_app(app)
 
@@ -34,54 +82,60 @@ def home():
 
 @app.route('/discover')
 def discover():
+    from services.gemini_service import gemini_score_and_reply
 
-    posts = fetch_posts()
+    from services.reddit_service import fetch_posts_real
 
-    active = ActivePersona.query.first()
-    persona_obj = Persona.query.get(active.persona_id) if active else Persona.query.first()
+    cfg = DiscoveryConfig.query.first()
+    subs = [s.strip() for s in (cfg.subreddits or "").split(",")] if cfg else ["startups"]
+    keys = [k.strip() for k in (cfg.keywords or "").split(",")] if cfg else []
 
-    from random import randint
+    posts = fetch_posts_real(subreddits=subs, keywords=keys, limit=5)
+
+    persona_obj = get_active_persona_obj()
+    brand = Brand.query.first()
+
+    analysis_prompt = get_active_prompt("analysis")
+    reply_prompt = get_active_prompt("reply")
+
+    analysis_template = analysis_prompt.content if analysis_prompt else "Analyze this post: {post}\nBrand info: {brand}"
+    reply_template = reply_prompt.content if reply_prompt else "Write a helpful reply to: {post}\nPersona: {persona}"
 
     for p in posts:
+        post_text = p.get("content", "")
+        title = p.get("title", "")
 
-        brand = Brand.query.first()
-        reply_prompt = get_active_prompt("reply")
-
-        # fallback if no prompt active
-        reply_tpl = reply_prompt.content if reply_prompt else "Reply as {persona}: {post}"
-
-        reply_input = render_template_string(
-            reply_tpl,
-            post=p['content'],
-            persona=persona_obj.name,
-            brand=(brand.name if brand else "your brand")
+        result = gemini_score_and_reply(
+            post_text=post_text,
+            brand_text=brand_to_text(brand),
+            persona_text=persona_to_text(persona_obj),
+            analysis_prompt_template=analysis_template,
+            reply_prompt_template=reply_template,
+            model="models/gemini-2.0-flash"
         )
-
-        # mock AI generator uses the final composed input
-        reply = generate_reply(reply_input, persona_obj.name)
+        print("AI RESULT:", result)
 
         opp = Opportunity(
-            title=p['title'],
-            content=p['content'],
-            subreddit=p.get('subreddit','startups'),
-            author=p.get('author','reddit_user'),
-            permalink=p.get('permalink','#'),
-            created_utc=p.get('created_utc','1h ago'),
+            title=title,
+            content=post_text,
+            subreddit=p.get('subreddit', 'startups'),
+            author=p.get('author', 'reddit_user'),
+            permalink=p.get('permalink', '#'),
+            created_utc=p.get('created_utc', 'recent'),
 
-            ai_score=randint(50,95),
-            relevance=randint(50,95),
-            intent=randint(50,95),
-            urgency=randint(50,95),
+            ai_score=result["ai_score"],
+            relevance=result["relevance"],
+            intent=result["intent"],
+            urgency=result["urgency"],
 
-            ai_reply=reply,
-            persona_used=persona_obj.name,
+            ai_reply=result["reply"],
+            persona_used=persona_obj.name if persona_obj else "Unknown",
             status="new"
         )
 
         db.session.add(opp)
 
     db.session.commit()
-
     return redirect('/dashboard')
 
 @app.route('/activate-discovery')
@@ -101,48 +155,82 @@ def move(id,s):
     db.session.commit()
     return redirect('/')
 
-@app.route('/persona', methods=['GET','POST'])
+@app.route('/persona', methods=['GET', 'POST'])
 def persona():
     if request.method == 'POST':
-        if 'select' in request.form:
-            from ai_mock import generate_reply
-            ActivePersona.query.delete()
 
-            a = ActivePersona(persona_id=request.form['select'])
-            db.session.add(a)
+        # ✅ 1) Switch Active Persona
+        if 'select' in request.form:
+            from services.gemini_service import gemini_score_and_reply
+
+            selected_id = request.form.get('select')
+            if not selected_id:
+                return "Missing persona id", 400
+
+            # Set active persona (keep only one row)
+            ActivePersona.query.delete()
+            active_row = ActivePersona(persona_id=int(selected_id))
+            db.session.add(active_row)
             db.session.commit()
 
-            persona_obj = Persona.query.get(request.form['select'])
+            # Load selected persona object
+            persona_obj = Persona.query.get(int(selected_id))
+            if not persona_obj:
+                return "Persona not found", 404
 
-            # 🔁 REGENERATE REPLIES FOR ALL NEW LEADS
+            # ✅ Get brand + active prompts
+            brand = Brand.query.first()
+            analysis_prompt = get_active_prompt("analysis")
+            reply_prompt = get_active_prompt("reply")
+
+            analysis_template = (
+                analysis_prompt.content
+                if analysis_prompt
+                else "Analyze this post: {post}\nBrand info: {brand}"
+            )
+
+            reply_template = (
+                reply_prompt.content
+                if reply_prompt
+                else "Write a helpful reply to: {post}\nPersona: {persona}"
+            )
+
+            # ✅ 2) Regenerate replies for all NEW leads using Gemini
             opps = Opportunity.query.filter_by(status='new').all()
 
             for o in opps:
-                brand = Brand.query.first()
-                reply_prompt = get_active_prompt("reply")
-                reply_tpl = reply_prompt.content if reply_prompt else "Reply as {persona}: {post}"
-
-                reply_input = render_template_string(
-                    reply_tpl,
-                    post=o.content,
-                    persona=persona_obj.name,
-                    brand=(brand.name if brand else "your brand")
+                result = gemini_score_and_reply(
+                    post_text=o.content,
+                    brand_text=brand_to_text(brand),
+                    persona_text=persona_to_text(persona_obj),
+                    analysis_prompt_template=analysis_template,
+                    reply_prompt_template=reply_template,
+                    model="models/gemini-2.0-flash"
                 )
 
-                o.ai_reply = generate_reply(reply_input, persona_obj.name)
+                # Update reply + persona used (and scores for evaluation)
+                o.ai_reply = result.get("reply", o.ai_reply)
                 o.persona_used = persona_obj.name
 
+                o.ai_score = result.get("ai_score", o.ai_score)
+                o.relevance = result.get("relevance", o.relevance)
+                o.intent = result.get("intent", o.intent)
+                o.urgency = result.get("urgency", o.urgency)
+
             db.session.commit()
+
+        # ✅ 3) Create new persona
         else:
             p = Persona(
-                name=request.form['name'],
-                tone=request.form['tone'],
-                expertise=request.form['exp'],
-                writing=request.form['write']
+                name=request.form.get('name'),
+                tone=request.form.get('tone'),
+                expertise=request.form.get('exp'),
+                writing=request.form.get('write')
             )
             db.session.add(p)
             db.session.commit()
-    
+
+    # Render UI
     active = ActivePersona.query.first()
     return render_template(
         'persona.html',
